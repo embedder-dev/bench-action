@@ -135,7 +135,9 @@ describe("bench action", () => {
 			assert.equal(oidc[0].query.audience, backend.url);
 
 			const [create] = backend.callsTo("POST", /^\/api\/v1\/ci\/runs$/);
-			assert.deepEqual(create.body, {
+			const { requestId, ...createBody } = create.body;
+			assert.match(requestId, /^[0-9a-f-]{36}$/);
+			assert.deepEqual(createBody, {
 				bench: "office1",
 				script: "./idf.sh flash\npytest tests/hil --junitxml=results.xml",
 				timeoutSeconds: 1200,
@@ -259,7 +261,10 @@ describe("bench action", () => {
 		try {
 			const result = await runAction(MAIN, jobEnv(job, backend, { bench: "office1", run: "true", files: "fw.bin" }));
 			assert.equal(result.code, 0, result.stdout);
-			assert.equal(backend.callsTo("POST", /^\/api\/v1\/ci\/runs$/).length, 3);
+			const creates = backend.callsTo("POST", /^\/api\/v1\/ci\/runs$/);
+			assert.equal(creates.length, 3);
+			assert.match(creates[0].body.requestId, /^[0-9a-f-]{36}$/);
+			assert.ok(creates.every((call) => call.body.requestId === creates[0].body.requestId));
 			assert.equal(backend.callsTo("PUT", /^\/upload\//).length, 2);
 			assert.equal(backend.callsTo("GET", /^\/api\/v1\/ci\/runs\/[^/]+$/).length, 3);
 			assert.match(result.stdout, /Creating the run failed \(HTTP 503\); retrying in 10ms\./);

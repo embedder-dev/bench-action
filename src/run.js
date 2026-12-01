@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { mkdir, realpath } from "node:fs/promises";
 import path from "node:path";
 import { artifactDestination, checkArtifactGlobs, collectFiles } from "./files.js";
@@ -243,6 +244,7 @@ export async function main({
 		session.api = new Api(inputs.server, retry);
 		out.line(`Sending the run to bench ${inputs.bench} on ${inputs.audience}.`);
 		const run = await session.api.createRun(oidcToken, {
+			requestId: randomUUID(),
 			bench: inputs.bench,
 			script: inputs.script,
 			timeoutSeconds: inputs.timeoutSeconds,
