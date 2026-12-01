@@ -221,6 +221,26 @@ describe("bench action", () => {
 		}
 	});
 
+	test("a timed-out run fails the step and names its timeout", async () => {
+		const job = await setupJob("timed-out");
+		const backend = await startFakeBackend({
+			log: ["sleeping\n"],
+			timeline: [{ status: "timed_out", logUpTo: 1 }],
+		});
+		try {
+			const env = jobEnv(job, backend, { bench: "office1", run: "sleep 120" });
+			env["INPUT_TIMEOUT-MINUTES"] = "1";
+			const result = await runAction(MAIN, env);
+			assert.equal(result.code, 1);
+			assert.match(result.stdout, /::error::The script timed out after 1 minute on bench office1\./);
+			const outputs = parseFileCommands(await readFile(job.output, "utf8"));
+			assert.equal(outputs.status, "timed_out");
+			assert.equal(outputs["exit-code"], "");
+		} finally {
+			await backend.close();
+		}
+	});
+
 	test("without id-token permission it says to add it and calls nothing", async () => {
 		const job = await setupJob("no-oidc");
 		const backend = await startFakeBackend();

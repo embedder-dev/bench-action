@@ -173,8 +173,10 @@ function failureMessage(status, run, timeoutSeconds) {
 	switch (status.status) {
 		case "failed":
 			return `The script exited with code ${status.exitCode} on bench ${bench}.`;
-		case "timed_out":
-			return `The script timed out after ${Math.round(timeoutSeconds / 60)} minutes on bench ${bench}.`;
+		case "timed_out": {
+			const minutes = Math.round(timeoutSeconds / 60);
+			return `The script timed out after ${minutes} minute${minutes === 1 ? "" : "s"} on bench ${bench}.`;
+		}
 		case "canceled":
 			return `The run was canceled on bench ${bench}.`;
 		default:
