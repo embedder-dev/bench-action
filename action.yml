@@ -1,0 +1,44 @@
+name: Embedder Bench
+description: Run a step on an Embedder bench with real hardware attached, stream its output and bring its artifacts back.
+author: Embedder
+branding:
+  icon: cpu
+  color: purple
+
+inputs:
+  bench:
+    description: Name or id of the bench to run on.
+    required: true
+  run:
+    description: Script to run on the bench, in a fresh checkout of the workflow's commit.
+    required: true
+  files:
+    description: Files from the workspace to send to the bench, as newline-separated globs relative to the workspace. They land at the same paths in the bench's checkout.
+    required: false
+    default: ""
+  artifacts:
+    description: Newline-separated globs, evaluated in the bench's checkout after the script exits, of files to bring back into the workspace.
+    required: false
+    default: ""
+  timeout-minutes:
+    description: Minutes the script may run on the bench before the bench stops it (1 to 360).
+    required: false
+    default: "30"
+  server:
+    description: Embedder backend URL. Change it only on a dedicated Embedder deployment.
+    required: false
+    default: https://backend-service-prod.embedder.com
+
+outputs:
+  exit-code:
+    description: The script's exit code, or empty when it didn't exit on its own (timeout, cancel or error).
+  run-id:
+    description: Id of the run on the Embedder backend.
+  status:
+    description: "Final status: succeeded, failed, timed_out, canceled or error."
+
+runs:
+  using: node24
+  main: src/main.js
+  post: src/post.js
+  post-if: always()
