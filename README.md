@@ -91,7 +91,7 @@ If your organization uses a dedicated Embedder deployment, set `server` to its b
 - `artifacts`: up to 50 globs. The bench sends back up to 200 files, 1 GiB in total.
 - Log: Embedder keeps up to 20 MiB of output per run. Later output is dropped and the step says so.
 - A run that no bench picks up within 6 hours ends with an error. So does a run whose bench stops responding for 3 minutes.
-- Network errors and server errors from Embedder are retried for up to 5 minutes. Other errors stop the step with Embedder's explanation.
+- Network errors and server errors from Embedder are retried for up to 5 minutes. Other errors, and a server that has no file storage for `files` or `artifacts`, stop the step with Embedder's explanation.
 
 ## Security
 

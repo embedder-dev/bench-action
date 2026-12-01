@@ -251,6 +251,24 @@ describe("bench action", () => {
 		}
 	});
 
+	test("a 503 FILES_UNAVAILABLE prints the backend's sentence and doesn't retry", async () => {
+		const job = await setupJob("no-storage", { "fw.bin": "fw" });
+		const sentence =
+			"This Embedder server has no file storage, so it can't take files or artifacts. Remove the files and artifacts inputs.";
+		const backend = await startFakeBackend({
+			createError: { status: 503, body: { error: sentence, code: "FILES_UNAVAILABLE" } },
+		});
+		try {
+			const result = await runAction(MAIN, jobEnv(job, backend, { bench: "office1", run: "true", files: "fw.bin" }));
+			assert.equal(result.code, 1);
+			assert.ok(result.stdout.includes(`::error::${sentence}`), result.stdout);
+			assert.doesNotMatch(result.stdout, /retrying/);
+			assert.equal(backend.callsTo("POST", /^\/api\/v1\/ci\/runs$/).length, 1);
+		} finally {
+			await backend.close();
+		}
+	});
+
 	test("5xx answers and failed uploads are retried", async () => {
 		const job = await setupJob("retry", { "fw.bin": "fw" });
 		const backend = await startFakeBackend({

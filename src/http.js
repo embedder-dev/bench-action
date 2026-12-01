@@ -25,6 +25,9 @@ const TRANSIENT_CODES = new Set([
 	"UND_ERR_BODY_TIMEOUT",
 ]);
 
+// Server errors the backend sends as a final answer: retrying can't change them.
+const FINAL_SERVER_CODES = new Set(["FILES_UNAVAILABLE"]);
+
 export class TransientError extends Error {}
 
 export class ApiError extends UserError {
@@ -92,7 +95,8 @@ export async function fetchJson(url, { method = "GET", token, body, timeoutMs = 
 		signal: AbortSignal.timeout(timeoutMs),
 	});
 	if (response.status >= 500) {
-		await response.body?.cancel().catch(() => {});
+		const { message, code } = await readErrorSentence(response);
+		if (message && FINAL_SERVER_CODES.has(code)) throw new ApiError(message, response.status, code);
 		throw new TransientError(`HTTP ${response.status}`);
 	}
 	if (!response.ok) {
